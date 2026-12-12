@@ -7,6 +7,13 @@ HAP="$(realpath -m "${2:?Pass the output HAP path}")"
 : "${OHOS_SDK:?Set OHOS_SDK to the OpenHarmony API 26 SDK directory}"
 : "${DSH_OHOS_NATIVE_LIBS:?Set DSH_OHOS_NATIVE_LIBS to the prepared arm64-v8a libraries}"
 : "${DSH_NODE_HEADERS:?Set DSH_NODE_HEADERS to the pinned Node headers}"
+: "${DSH_OHOS_LINUX_ASSETS:?Set DSH_OHOS_LINUX_ASSETS to the verified six-file Linux assets directory}"
+
+LINUX_LIBRARY="$DSH_OHOS_NATIVE_LIBS/libdsh_linux.so"
+if [[ ! -s "$LINUX_LIBRARY" || ! -r "$LINUX_LIBRARY" ]]; then
+  printf '%s\n' 'package-hap: Linux assets and libdsh_linux.so must both be built before packaging.' >&2
+  exit 1
+fi
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$REPO"
@@ -43,6 +50,7 @@ python3 -I -B runtime/ohos/package/compose-runtime.py --target ohos --node "$NOD
   --target-report "$PREPARED/target-report.json" --prepared-inputs "$PREPARED/prepared-inputs.json" \
   --regex-artifact "$PROCESS/build/re2js-unicode.mjs" --esbuild-prefix "$ESBUILD" \
   --runtime-core app/ohos/entry/src/main/ets/runtime/RuntimeCore.ets \
+  --linux-assets "$DSH_OHOS_LINUX_ASSETS" \
   --imports-report "$WORK/imports.json" --out "$WORK/composed"
 
 bash tooling/ohos/check-arkts.sh --sdk "$OHOS_SDK" --work "$WORK/arkts" --full --hms-stubs \

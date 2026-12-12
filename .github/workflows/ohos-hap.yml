@@ -69,7 +69,7 @@ jobs:
     needs: [resolve, compile]
     if: ${{ always() && needs.resolve.result == 'success' && (needs.compile.result == 'success' || needs.compile.result == 'skipped') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -164,7 +164,7 @@ jobs:
 
           # 2. Verified prebuilt OHOS arm64-v8a native libs from public bootstrap release
           gh release download "${NATIVE_BOOTSTRAP_TAG}" \
-            --repo "${{ github.repository }}" \
+            --repo ccch1mneyyy/dsh-Go \
             --pattern "${NATIVE_BOOTSTRAP_ASSET}" \
             --dir "$work"
           echo "${NATIVE_BOOTSTRAP_SHA256}  ${work}/${NATIVE_BOOTSTRAP_ASSET}" | sha256sum -c -
@@ -188,6 +188,20 @@ jobs:
                   print(f"extracted {name}: {len(data)} bytes")
           PY
           rm -rf "$work"
+
+      - name: Build Linux installation assets and native library
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y e2fsprogs patch
+          python3 -I -B tooling/ohos/tests/linux-tools-overlay.test.py
+          python3 -I -B runtime/tests/ohos/linux-assets-package.test.py
+          python3 -I -B tooling/check_docs_hygiene.py
+          bash -n tooling/ohos/ci/build-linux.sh tooling/ohos/ci/package-hap.sh
+          export OHOS_SDK="$HOME/.cache/dsh-ohos-sdk-api26"
+          export DSH_OHOS_NATIVE_LIBS="$HOME/.cache/dsh-ohos-native-libs"
+          export DSH_NODE_HEADERS="$HOME/.cache/dsh-ohos-node-headers"
+          bash tooling/ohos/ci/build-linux.sh "$RUNNER_TEMP/dsh-linux"
 
       - name: Download ohos-aot from compile job
         if: ${{ inputs.aot_run_id == '' }}
@@ -219,6 +233,7 @@ jobs:
           export OHOS_SDK="$HOME/.cache/dsh-ohos-sdk-api26"
           export DSH_OHOS_NATIVE_LIBS="$HOME/.cache/dsh-ohos-native-libs"
           export DSH_NODE_HEADERS="$HOME/.cache/dsh-ohos-node-headers"
+          export DSH_OHOS_LINUX_ASSETS="$RUNNER_TEMP/dsh-linux/images/assets"
           hap="${RUNNER_TEMP}/dsh-go-ohos-${TARGET_SHA}-unsigned-nopack.hap"
           offline_bin="$(mktemp -d "${RUNNER_TEMP}/dsh-go-offline.XXXXXXXX")"
           printf '#!/bin/sh\nexit 127\n' > "$offline_bin/ohpm"
