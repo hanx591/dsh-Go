@@ -18,6 +18,16 @@ on:
         required: false
         type: string
         default: ''
+      aot_repo:
+        description: Repository that owns aot_run_id (empty = this repository)
+        required: false
+        type: string
+        default: ''
+      aot_artifact:
+        description: Artifact name to download instead of ohos-aot-<source_sha>
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -215,12 +225,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           AOT_RUN_ID: ${{ inputs.aot_run_id }}
+          AOT_REPO: ${{ inputs.aot_repo || github.repository }}
+          AOT_ARTIFACT: ${{ inputs.aot_artifact || format('ohos-aot-{0}', needs.resolve.outputs.sha) }}
           TARGET_SHA: ${{ needs.resolve.outputs.sha }}
         run: |
           mkdir -p "${RUNNER_TEMP}/ohos-aot"
           gh run download "$AOT_RUN_ID" \
-            --repo "${{ github.repository }}" \
-            -n "ohos-aot-${TARGET_SHA}" \
+            --repo "$AOT_REPO" \
+            -n "$AOT_ARTIFACT" \
             -D "${RUNNER_TEMP}/ohos-aot"
 
       - name: Package and audit unsigned HAP (without companion pack)
