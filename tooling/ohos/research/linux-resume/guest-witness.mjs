@@ -3,7 +3,7 @@ import { isUtf8 } from 'node:buffer';
 
 // These identities are the agent/init inputs of the six assets (agent from 940).
 // A driver must also bind its actual asset manifest, native library and source.
-const AGENT_SHA256 = 'e8069c237ef2960c2b5558d610210355375109a7f3bc866c1303d3bf1cffb9a0';
+const AGENT_SHA256 = '58b2110a04427f95cbfc55ff31b0a0f29ae65855765b922459babc68346a188c';
 const INIT_SHA256 = '2debca599bdab558987fc6e65a284cbba0b7dc4c654cb47e99f45d2ac9d3e95f';
 const DATA_BYTES = 1024 * 1024;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
