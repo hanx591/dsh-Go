@@ -860,6 +860,11 @@ class ChatController extends Notifier<ChatState> {
     final owner = ref;
     final attempt = _resyncOwner = Object();
     state = state.copyWith(resyncing: true);
+    // A dead remote link never recovers by reopening the mux alone: kick the
+    // link first, exactly like the Remote screen's reconnect button. Local
+    // hosts have no link to retry.
+    final host = ref.read(activeHostProvider);
+    if (!host.isLocal) ref.read(remoteConnectionProvider(host).notifier).retry();
     _listen(client, ref.read(runPulseProvider(sessionId)));
     final listener = _listenOwner;
     if (client.mux.state != DshConnectionState.connected) client.mux.reconnect();
