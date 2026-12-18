@@ -159,6 +159,8 @@ void main() {
     expect(await h.container.read(chatProvider('s').notifier).resync(), isTrue);
     expect(h.host.links.length, links + 1, reason: 'a connected-but-stale mux must be replaced');
     expect(h.host.follows, follows + 1);
+    // The rebuilt mux schedules the watch's 3s host-request re-forward timer.
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('resync kicks the remote link before reopening the follow', (tester) async {
@@ -168,6 +170,7 @@ void main() {
     expect(await h.container.read(chatProvider('s').notifier).resync(), isTrue);
     expect(h.retries, [pc], reason: 'the dead link must be retried, not only the mux');
     expect(h.host.follows, follows + 1);
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('resync on the local host has no remote link to retry', (tester) async {
