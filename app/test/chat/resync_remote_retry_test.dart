@@ -137,6 +137,10 @@ void main() {
       ],
     );
     container.listen(chatProvider('s'), (_, _) {});
+    // Production keeps the remote connection alive because the active connection
+    // provider watches it; without that watch the resync read would create and
+    // immediately dispose an autoDispose provider (a pending timer in this test).
+    if (!active.isLocal) container.listen(remoteConnectionProvider(active), (_, _) {});
     addTearDown(() async {
       container.dispose();
       await client.close();
