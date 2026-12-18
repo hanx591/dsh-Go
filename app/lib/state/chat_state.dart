@@ -865,9 +865,12 @@ class ChatController extends Notifier<ChatState> {
     // hosts have no link to retry.
     final host = ref.read(activeHostProvider);
     if (!host.isLocal) ref.read(remoteConnectionProvider(host).notifier).retry();
+    // The link can report connected while its forwarder socket is stale, and
+    // then the mux still claims connected too. An explicit resync rebuilds the
+    // mux; the new watch queues its follow until the mux is ready.
+    client.mux.reconnect();
     _listen(client, ref.read(runPulseProvider(sessionId)));
     final listener = _listenOwner;
-    if (client.mux.state != DshConnectionState.connected) client.mux.reconnect();
     final ready = _syncReady.future;
     return _resyncFuture = (() async {
       try {
