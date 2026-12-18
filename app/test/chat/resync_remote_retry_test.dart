@@ -151,6 +151,16 @@ void main() {
     return (host: host, client: client, container: container, retries: retries);
   }
 
+  testWidgets('resync also rebuilds a mux that still claims connected', (tester) async {
+    final pc = HostRef.ssh('pc');
+    final h = await start(tester, active: pc);
+    final links = h.host.links.length;
+    final follows = h.host.follows;
+    expect(await h.container.read(chatProvider('s').notifier).resync(), isTrue);
+    expect(h.host.links.length, links + 1, reason: 'a connected-but-stale mux must be replaced');
+    expect(h.host.follows, follows + 1);
+  });
+
   testWidgets('resync kicks the remote link before reopening the follow', (tester) async {
     final pc = HostRef.ssh('pc');
     final h = await start(tester, active: pc);
