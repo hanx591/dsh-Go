@@ -164,8 +164,13 @@ async function canUseMirror(manager, packages, options) {
   return registry.code === 0 && registry.stdout.replace(/\/?$/, '/') === NPMJS;
 }
 
+// OpenHarmony's local engine runs inside the App sandbox: no npm and no child
+// processes, so no external Agent CLI can be installed or started there.
+export const OHOS_UNSUPPORTED = '鸿蒙本机引擎不能运行外部 Agent（没有 npm，也不能启动外部进程）；请连接 SSH 主机。';
+
 /** Completion is reported by the caller after checking its installed component. */
 export async function installPackages(packages, { directory, global = false, signal, onProgress, env = process.env } = {}) {
+  if (process.platform === 'openharmony') return { code: null, tail: [OHOS_UNSUPPORTED] };
   const manager = managerCommand('npm', { env }) ?? (global ? undefined : managerCommand('pnpm', { env }));
   if (!manager) return { code: null, tail: [global ? 'npm was not found on this host.' : 'Neither npm nor pnpm was found on this host.'] };
   const progress = (stage, details = {}) => onProgress?.({ stage, manager: manager.name, ...details });
