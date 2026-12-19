@@ -11,7 +11,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { installClaudeSdk } from './claude-sdk.js';
 import { cleanAgentDiagnostic } from './diagnostics.js';
-import { installPackages, runManager } from './package-install.js';
+import { installPackages, OHOS_UNSUPPORTED, runManager } from './package-install.js';
 
 const CODEX_VERSION = '0.177.4';
 const PI_VERSION = '1.10.0';
@@ -36,6 +36,8 @@ export const agyRelease = {
 
 /** What installing `id` puts on this host, when the bridge can install it. */
 export function installationOf(id, module) {
+  // No external CLI can run on the phone host: the App sandbox has no child processes.
+  if (process.platform === 'openharmony') return undefined;
   if (id === 'claude') return { kind: 'claude-sdk', version: module.CLAUDE_SDK_VERSION };
   if (id === 'codex') return { kind: 'npm-global', version: CODEX_VERSION, packages: [{ name: '@openai/codex', version: CODEX_VERSION }] };
   if (id === 'acp:pi') {
@@ -122,6 +124,7 @@ async function verifyUntilStopped(verify, signal) {
 
 /** `verify()` detects the backend again; an install only counts once detection finds it. */
 export async function installAgent(id, module, dataRoot, { signal: shutdown, installTimeoutMs = 10 * 60_000, onProgress, verify, env } = {}) {
+  if (process.platform === 'openharmony') return { ok: false, tail: [OHOS_UNSUPPORTED] };
   // Registry checks, retries, downloads and verification share one deadline per job.
   const deadline = AbortSignal.timeout(installTimeoutMs);
   const signal = shutdown ? AbortSignal.any([shutdown, deadline]) : deadline;

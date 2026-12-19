@@ -36,6 +36,7 @@ import { CliEnvironmentManager, fallbackLocateExecutable, normalizeEnv, pathKeyO
 import { CliPaths } from './cli-paths.js';
 import { WslScanner, indexWslMatches } from './wsl-scan.js';
 import { installationOf, installAgent } from './agent-install.js';
+import { OHOS_UNSUPPORTED } from './package-install.js';
 import { CustomAcpAgents, customAgentRow } from './custom-acp.js';
 import { cleanAgentDiagnostic } from './diagnostics.js';
 import { activeApiKey, agyApiKeyEnv, API_KEY_BACKENDS, listApiKeys, removeApiKey, saveApiKey, useApiKey } from './api-keys.js';
@@ -570,6 +571,9 @@ export class AgentHub {
 
   /** Every backend with detection and optional WSL snapshot (`routes.js`, `commands.js`). */
   async listSnapshot({ locale, refresh = false, cwd = process.cwd(), only, mode, wsl } = {}) {
+    // The phone host cannot start an external Agent CLI, so say so up front: the
+    // App maps this code to "this host can't run external agents".
+    if (process.platform === 'openharmony') throw new AgentError('unsupported', OHOS_UNSUPPORTED);
     if (only !== undefined && (!Array.isArray(only) || only.some(id => typeof id !== 'string' || !id || id.length > 128))) {
       throw new AgentError('bad-request', 'only must be an array of backend ids');
     }
@@ -1090,6 +1094,7 @@ export class AgentHub {
 
   /** Each backend owns one install job; joining callers share only that job's progress. */
   async install(backendId, onProgress) {
+    if (process.platform === 'openharmony') throw new AgentError('unsupported', OHOS_UNSUPPORTED);
     const { module, backends } = await this.#backends();
     const backend = backends.get(backendId);
     if (!backend || !installationOf(backendId, module)) throw new AgentError('unsupported', `${backendId} has nothing to install`);
