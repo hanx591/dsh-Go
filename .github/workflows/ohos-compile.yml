@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   compile:
-    runs-on: macos-26-intel
+    runs-on: macos-latest
     timeout-minutes: 45
     env:
       FLUTTER_OHOS_TAG: 3.47.9-ohos-1.0.0
@@ -64,7 +64,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/flutter-ohos
-          key: flutter-ohos-${{ env.FLUTTER_OHOS_COMMIT }}-${{ runner.arch }}-${{ hashFiles('tooling/ohos/patch_framework.py') }}
+          key: flutter-ohos-${{ env.FLUTTER_OHOS_COMMIT }}-${{ hashFiles('tooling/ohos/patch_framework.py') }}
 
       - name: Install oh-flutter
         if: steps.sdk.outputs.cache-hit != 'true'
@@ -105,8 +105,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.pub-cache
-          key: ohos-pub-${{ env.FLUTTER_OHOS_COMMIT }}-${{ runner.arch }}-${{ hashFiles('app/pubspec.lock', 'app/ohos/pubspec_overrides.ohos.yaml', 'packages/*/pubspec.yaml') }}
-          restore-keys: ohos-pub-${{ env.FLUTTER_OHOS_COMMIT }}-${{ runner.arch }}-
+          key: ohos-pub-${{ env.FLUTTER_OHOS_COMMIT }}-${{ hashFiles('app/pubspec.lock', 'app/ohos/pubspec_overrides.ohos.yaml', 'packages/*/pubspec.yaml') }}
+          restore-keys: ohos-pub-${{ env.FLUTTER_OHOS_COMMIT }}-
 
       # dart pub, not flutter pub: the latter goes on to refresh the ohos project,
       # which needs the HarmonyOS SDK this job does without.
